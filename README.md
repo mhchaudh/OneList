@@ -1,22 +1,59 @@
-# OneList
+<h1 align="center"><img src="readme-assets/title.svg" alt="OneList" width="100%"></h1>
 
-[Open OneList](https://one-list-delta.vercel.app/todos), type a task and press **Enter**. Click a task to toggle its completion status or hover over it to reveal **delete**. You can start without an account.
+<p align="center">
+  <a href="https://one-list-delta.vercel.app/todos">Live site</a> &nbsp;·&nbsp;
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#setup">Setup</a> &nbsp;·&nbsp;
+  <a href="#checks">Checks</a>
+</p>
 
-[![A signed-out OneList session with four tasks and a fifth ready to add](readme-assets/guest.png)](https://one-list-delta.vercel.app/todos)
+**OneList** is a task manager built with Next.js, React and TypeScript. It keeps a single list in the browser for guests and syncs that list across devices for signed-in users.
 
-## What happens when you sign in?
+## Features
 
-While you're signed out, [TodoProvider](app/hooks/TodoProvider.tsx) saves the list in your browser. Reload the page and it's still there.
+- **Task entry.** Submit a task with <kbd>Enter</kbd>. New tasks appear at the top of the list.
+- **Completion and removal.** Clicking a task toggles its completion value. Hovering over a task reveals the delete control.
+- **Guest mode.** Tasks survive a page refresh in the same browser. Clearing site data removes the guest list.
+- **Account sync.** On sign-in, OneList imports guest tasks into the account and subscribes to updates from Convex.
 
-When you sign in from the same browser, [MigrationHandler](app/components/MigrationHandler.tsx) sends the tasks and their completion states to [Convex](convex/todos.ts). From then on, you can open the same list on another device. Clearing browser storage before signing in will erase your guest list.
+<details>
+<summary><strong>Screenshot</strong> · Guest list in dark mode</summary>
 
-## Run locally
+[![OneList showing four saved tasks and a fifth in the input field](readme-assets/guest.png)](https://one-list-delta.vercel.app/todos)
 
-The Next.js app needs Node.js 20.9 or newer, npm, a Clerk app and a Convex project.
+</details>
 
-1. Run `npm ci` and then `npx convex dev`. Follow the prompts to connect a development deployment. The CLI writes `NEXT_PUBLIC_CONVEX_URL` to `.env.local`.
-2. Enable the Convex integration in Clerk. Set `CLERK_JWT_ISSUER_DOMAIN` in your **Convex deployment** to the Clerk issuer URL used by [the auth config](convex/auth.config.ts).
-3. Add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` to **`.env.local`**.
-4. Leave Convex running and start Next.js with `npm run dev` in a second terminal.
+## Task storage
 
-Open [localhost:3000/todos](http://localhost:3000/todos).
+| State | Implementation |
+| --- | --- |
+| Signed out | [TodoProvider](app/hooks/TodoProvider.tsx) reads and writes the `todos` key in `localStorage`. Each task has a local ID, title and completion flag. |
+| Signing in | [MigrationHandler](app/components/MigrationHandler.tsx) removes local IDs and sends titles and completion flags to Convex. It clears the local key when the request resolves. |
+| Signed in | [Convex queries and mutations](convex/todos.ts) use the identity from Clerk to read and update the user's tasks. |
+
+The same [list component](app/components/TodoList.tsx) renders both data sources. One current limitation is that [completed tasks](app/components/TodoItem.tsx) look the same as active ones.
+
+## Setup
+
+Use Node.js 20.9 or newer, npm, a Clerk app and a Convex development deployment.
+
+1. Enable the Convex integration in Clerk. Set `CLERK_JWT_ISSUER_DOMAIN` in the **Convex deployment** to the issuer URL from Clerk. The [auth configuration](convex/auth.config.ts) reads it there.
+2. From the repository root, install dependencies and connect the Convex CLI.
+
+```sh
+npm ci
+npx convex dev
+```
+
+Keep the generated `NEXT_PUBLIC_CONVEX_URL` in `.env.local` and add the two Clerk keys.
+
+```dotenv
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+```
+
+Leave Convex running. Start Next.js in another terminal with `npm run dev`, then open [localhost:3000/todos](http://localhost:3000/todos).
+
+## Checks
+
+Run `npm run lint` for ESLint. To check both storage modes, add a guest task, refresh the page and sign in from that browser. Open the account in a second browser and verify that deleting the task updates both lists.
