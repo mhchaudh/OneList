@@ -1,28 +1,41 @@
 # OneList
 
-OneList is a simple todo app with Clerk authentication and Convex real-time synchronization. Signed-out users can work locally, while signed-in users can access their todos across devices.
+A task list that works before you sign in.
 
-## Tech Stack
+[Open OneList](https://one-list-delta.vercel.app/) · `Next.js` `TypeScript` `Convex` `Clerk`
 
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- Clerk
-- Convex
+## How it works
 
-## Run Locally
+- Add, complete and delete tasks in guest mode without an account.
+- Sign in to synchronize your list across devices.
+- Migrate existing guest tasks into your account.
+- Convex queries and mutations scope tasks to the authenticated user.
 
-Install the dependencies, then run these commands in separate terminals:
+| Layer | Implementation |
+| --- | --- |
+| Interface | Next.js, React, Tailwind CSS |
+| Authentication | Clerk |
+| Data | Convex real-time queries and mutations |
+
+## Local development
+
+Install dependencies and configure a Clerk application with a Convex JWT template. Set the Clerk publishable and secret keys in your local environment, and configure `CLERK_JWT_ISSUER_DOMAIN` in Convex to match your Clerk issuer.
 
 ```bash
 npm install
 npx convex dev
+```
+
+In another terminal:
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [localhost:3000](http://localhost:3000). The Convex CLI will guide you through creating or linking a development deployment.
 
-## Live Site
+## Source
 
-Live site: [one-list-delta.vercel.app](https://one-list-delta.vercel.app/)
+- [app/](app/) — Next.js interface and task state
+- [convex/todos.ts](convex/todos.ts) — task queries, mutations and migration
+- [convex/schema.ts](convex/schema.ts) — task data model
